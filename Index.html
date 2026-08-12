@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SHAURYA | AETERNA | Digital Atelier & Memory</title>
+    
+    <!-- Luxury Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@300;400;500;600&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --c-ivory: #F3D9BD;
+            --c-champagne: #E8C8A8;
+            --c-sand: #D6A28C;
+            --c-terra: #B87862;
+            --c-espresso: #171313;
+            --c-obsidian: #070606;
+            --font-serif: 'Cinzel', serif;
+            --font-sans: 'Montserrat', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: var(--c-obsidian);
+            color: var(--c-ivory);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            overscroll-behavior: none;
+        }
+
+        /* Scroll Proxy to drive cinematic timeline */
+        #scroll-proxy {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 1200vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* WebGL Canvas */
+        #webgl-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+        }
+        canvas {
+            display: block;
+            outline: none;
+        }
+
+        /* HTML Overlay for DOM Elements & Typography */
+        #ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 4vw;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: auto;
+            opacity: 0; /* Revealed after intro */
+            transition: opacity 1.5s ease;
+        }
+
+        .logo {
+            font-family: var(--font-serif);
+            font-size: 1.1rem;
+            letter-spacing: 0.5em;
+            font-weight: 300;
+            text-transform: uppercase;
+        }
+
+        .archive-tag {
+            font-size: 0.55rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--c-sand);
+            opacity: 0.7;
+        }
+
+        /* Personal Archive Section (Opening) */
+        .archive-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 15;
+            padding: 2rem;
+        }
+
+        .memory-slide {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            will-change: opacity, transform;
+        }
+
+        .portrait-frame {
+            position: relative;
+            width: 220px;
+            height: 280px;
+            margin-bottom: 2rem;
+            padding: 8px;
+            background: linear-gradient(135deg, rgba(214, 162, 140, 0.15), rgba(7, 6, 6, 0.8));
+            border: 1px solid rgba(243, 217, 189, 0.15);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(214, 162, 140, 0.05);
+        }
+
+        .portrait-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(20%) contrast(1.1) brightness(0.9);
+        }
+
+        .portrait-caption {
+            font-family: var(--font-serif);
+            font-size: 1.2rem;
+            letter-spacing: 0.3em;
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+            color: var(--c-ivory);
+        }
+
+        .portrait-sub {
+            font-size: 0.65rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--c-sand);
+            font-weight: 300;
+        }
+
+        .memory-quote {
+            max-width: 500px;
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-weight: 300;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            letter-spacing: 0.1em;
+            color: var(--c-champagne);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Cinematic Text overlays mapped to scroll */
+        .cinematic-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            width: 100%;
+        }
+        
+        .title-main {
+            font-family: var(--font-serif);
+            font-size: clamp(3rem, 7vw, 9rem);
+            font-weight: 300;
+            letter-spacing: 0.4em;
+            line-height: 1;
+            margin-bottom: 1rem;
+            color: var(--c-ivory);
+        }
+        
+        .title-sub {
+            font-family: var(--font-sans);
+            font-size: clamp(0.65rem, 1vw, 1rem);
+            letter-spacing: 0.6em;
+            font-weight: 200;
+            color: var(--c-sand);
+            text-transform: uppercase;
+        }
+
+        /* Custom Cursor */
+        #cursor-dot {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--c-ivory);
+            border-radius: 50%;
+            top: 0; left: 0;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+        #cursor-ring {
+            position: fixed;
+            width: 28px;
+            height: 28px;
+            border: 1px solid rgba(243, 217, 189, 0.3);
+            border-radius: 50%;
+            top: 0; left: 0;
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s, height 0.4s, border-color 0.4s;
+            will-change: transform;
+        }
+
+        /* Film Grain / Noise Overlay */
+        #film-grain {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 90;
+            opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* WebGL Fallback */
+        #fallback {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: var(--c-obsidian);
+            z-index: 5;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+        }
+        .fallback-active #fallback { display: flex; }
+        .fallback-active #webgl-container, .fallback-active #scroll-proxy { display: none; }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+            pointer-events: auto;
+        }
+        .audio-btn {
+            background: none;
+            border: none;
+            color: var(--c-ivory);
+            font-family: var(--font-sans);
+            font-size: 0.55rem;
+            letter-spacing: 0.3em;
+            cursor: pointer;
+            opacity: 0.5;
+            transition: opacity 0.3s;
+        }
+        .audio-btn:hover { opacity: 1; }
+
+        /* Cinematic Loading Sequence */
+        #loader {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: var(--c-obsidian);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 2s cubic-bezier(0.76, 0, 0.24, 1);
+        }
+        .loader-brand {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            letter-spacing: 0.6em;
+            margin-bottom: 2rem;
+            opacity: 0.6;
+        }
+        .loader-progress-container {
+            width: 160px;
+            height: 1px;
+            background: rgba(243, 217, 189, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        .loader-bar {
+            position: absolute;
+            top: 0; left: 0;
+            height: 100%;
+            width: 0%;
+            background: var(--c-ivory);
+            transition: width 0.1s ease;
+        }
+        .loader-status {
+            margin-top: 1.2rem;
+            font-size: 0.55rem;
+            letter-spacing: 0.4em;
+            color: var(--c-sand);
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 768px) {
+            .portrait-frame { width: 180px; height: 230px; }
+            .memory-quote { font-size: 0.95rem; padding: 0 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- WebGL Rendering Surface -->
+    <div id="webgl-container"></div>
+
+    <!-- Scroll Controller Proxy -->
+    <div id="scroll-proxy"></div>
+
+    <!-- UI & Memory Layer -->
+    <div id="ui-layer">
+        <header id="main-header">
+            <div class="logo">Shaurya</div>
+            <div class="archive-tag">R.G. / 01 — MEMORY</div>
+            <div class="controls">
+                <button class="audio-btn hoverable" id="audio-toggle">SOUND [OFF]</button>
+            </div>
+        </header>
+
+        <!-- Dynamic Typographic & Cinematic Moments -->
+        <div class="cinematic-text" id="text-atelier">
+            <h1 class="title-main">SHAURYA</h1>
+            <p class="title-sub">DIGITAL ATELIER & ARCHITECTURAL SYSTEMS</p>
+        </div>
+
+        <div class="cinematic-text" id="text-projects">
+            <h1 class="title-main" style="font-size: clamp(2.5rem, 6vw, 7rem);">SANCTUARY</h1>
+            <p class="title-sub">SPATIAL CREATIVE TECHNOLOGY</p>
+        </div>
+
+        <div class="cinematic-text" id="text-signature">
+            <div class="title-main" style="margin-bottom:0; font-size: 5rem;">S</div>
+            <p class="title-sub" style="opacity: 0.7; margin-top: 1rem;">AETERNA / FOREVER</p>
+        </div>
+    </div>
+
+    <!-- Personal Archive DOM Presentation (Scene 01) -->
+    <div class="archive-container">
+        <!-- Nana's Memory Presentation -->
+        <div class="memory-slide" id="slide-nana">
+            <div class="portrait-frame hoverable">
+                <img src="Rakeshjpg.jpg" alt="Rakesh Goyal Ji">
+            </div>
+            <div class="portrait-caption">Rakesh Goyal Ji</div>
+            <div class="portrait-sub" style="margin-bottom: 1.5rem;">My Nana</div>
+            <p class="memory-quote">
+                “Some people leave memories. Some people become part of who you are.”
+            </p>
+            <div class="portrait-sub" style="color: var(--c-ivory); opacity: 0.8;">
+                Rakesh Goyal Ji — my Nana, my deepest respect, and a part of my forever.
+            </div>
+        </div>
+
+        <!-- Shaurya's Personal Presentation -->
+        <div class="memory-slide" id="slide-shaurya">
+            <div class="portrait-frame hoverable" style="width: 190px; height: 240px;">
+                <img src="shauryajpg.jpg" alt="Shaurya">
+            </div>
+            <div class="portrait-caption">Shaurya</div>
+            <div class="portrait-sub">Continuation & Creative Technology</div>
+        </div>
+    </div>
+
+    <!-- Film Grain Texture -->
+    <div id="film-grain"></div>
+
+    <!-- Custom Cursor -->
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+
+    <!-- Cinematic Loading Screen -->
+    <div id="loader">
+        <div class="loader-brand">SHAURYA</div>
+        <div class="loader-progress-container">
+            <div class="loader-bar" id="loader-bar"></div>
+        </div>
+        <div class="loader-status" id="loader-status">INITIALIZING MEMORY ARCHIVE</div>
+    </div>
+
+    <!-- WebGL Fallback -->
+    <div id="fallback">
+        <h1 class="title-main">SHAURYA</h1>
+        <p class="title-sub">DIGITAL ATELIER</p>
+        <p style="margin-top: 2rem; font-size: 0.75rem; opacity: 0.5; max-width: 380px; line-height: 1.8;">
+            Your browser environment restricts WebGL execution. Please experience this archive on a modern hardware-accelerated display.
+        </p>
+    </div>
+
+    <!-- Core Application Logic -->
+    <script>
+        // ============================================================================
+        // PROCEDURAL GLSL SHADERS & UTILITIES
+        // ============================================================================
+        const GLSL = {
+            simplexNoise3D: `
+                vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+                vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+                float snoise(vec3 v){ 
+                    const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
+                    const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
+                    vec3 i  = floor(v + dot(v, C.yyy) );
+                    vec3 x0 = v - i + dot(i, C.xxx) ;
+                    vec3 g = step(x0.yzx, x0.xyz);
+                    vec3 l = 1.0 - g;
+                    vec3 i1 = min( g.xyz, l.zxy );
+                    vec3 i2 = max( g.xyz, l.zxy );
+                    vec3 x1 = x0 - i1 + 1.0 * C.xxx;
+                    vec3 x2 = x0 - i2 + 2.0 * C.xxx;
+                    vec3 x3 = x0 - 1.0 + 3.0 * C.xxx;
+                    i = mod(i, 289.0 ); 
+                    vec4 p = permute( permute( permute( 
+                                 i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
+                               + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
+                               + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+                    float n_ = 1.0/7.0;
+                    vec3  ns = n_ * D.wyz - D.xzx;
+                    vec4 j = p - 49.0 * floor(p * ns.z *ns.z);
+                    vec4 x_ = floor(j * ns.z);
+                    vec4 y_ = floor(j - 7.0 * x_ );
+                    vec4 x = x_ *ns.x + ns.yyyy;
+                    vec4 y = y_ *ns.x + ns.yyyy;
+                    vec4 h = 1.0 - abs(x) - abs(y);
+                    vec4 b0 = vec4( x.xy, y.xy );
+                    vec4 b1 = vec4( x.zw, y.zw );
+                    vec4 s0 = floor(b0)*2.0 + 1.0;
+                    vec4 s1 = floor(b1)*2.0 + 1.0;
+                    vec4 sh = -step(h, vec4(0.0));
+                    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
+                    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
+                    vec3 p0 = vec3(a0.xy,h.x);
+                    vec3 p1 = vec3(a0.zw,h.y);
+                    vec3 p2 = vec3(a1.xy,h.z);
+                    vec3 p3 = vec3(a1.zw,h.w);
+                    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+                    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+                    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+                    m = m * m;
+                    return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
+                                                dot(p2,x2), dot(p3,x3) ) );
+                }
+            `,
+            sunVertex: `
+                varying vec2 vUv;
+                varying vec3 vPosition;
+                varying vec3 vNormal;
+                uniform float uTime;
+                void main() {
+                    vUv = uv;
+                    vNormal = normalize(normalMatrix * normal);
+                    vPosition = position;
+                    float disp = sin(position.y * 4.0 + uTime) * 0.08;
+                    vec3 newPos = position + normal * disp;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(newPos, 1.0);
+                }
+            `,
+            sunFragment: `
+                varying vec2 vUv;
+                varying vec3 vPosition;
+                varying vec3 vNormal;
+                uniform float uTime;
+                uniform vec3 uColorA;
+                uniform vec3 uColorB;
+                void main() {
+                    vec3 viewDir = normalize(cameraPosition - vPosition);
+                    float fresnel = pow(clamp(1.0 - dot(viewDir, vNormal), 0.0, 1.0), 2.5);
+                    vec3 col = mix(uColorA, uColorB, vUv.y) + uColorB * (fresnel * 1.5);
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `,
+            waterVertex: `
+                varying vec2 vUv;
+                varying vec3 vWorldPos;
+                uniform float uTime;
+                void main() {
+                    vUv = uv;
+                    vec3 pos = position;
+                    pos.z += sin(pos.x * 0.15 + uTime) * cos(pos.y * 0.15 + uTime) * 1.2;
+                    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+                    vWorldPos = worldPos.xyz;
+                    gl_Position = projectionMatrix * viewMatrix * worldPos;
+                }
+            `,
+            waterFragment: `
+                varying vec2 vUv;
+                varying vec3 vWorldPos;
+                uniform float uTime;
+                uniform vec3 uSunPos;
+                uniform vec3 uWaterColor;
+                uniform vec3 uHighlightColor;
+                void main() {
+                    vec3 viewDir = normalize(cameraPosition - vWorldPos);
+                    vec3 lightDir = normalize(uSunPos - vWorldPos);
+                    vec3 normal = normalize(vec3(sin(vUv.x * 40.0 + uTime)*0.08, 1.0, cos(vUv.y * 40.0 + uTime)*0.08));
+                    float spec = pow(max(dot(viewDir, reflect(-lightDir, normal)), 0.0), 32.0);
+                    float fresnel = pow(1.0 - max(dot(viewDir, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
+                    vec3 col = mix(uWaterColor, uHighlightColor, fresnel * 0.4) + uHighlightColor * spec * 1.5;
+                    gl_FragColor = vec4(col, 0.85);
+                }
+            `
+        };
+
+        // ============================================================================
+        // AUDIO SYNTHESIS & MANAGER
+        // ============================================================================
+        class AudioManager {
+            constructor() {
+                this.ctx = null;
+                this.osc = null;
+                this.gain = null;
+                this.isPlaying = false;
+                this.btn = document.getElementById('audio-toggle');
+                this.btn.addEventListener('click', () => this.toggle());
+            }
+
+            init() {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+                this.osc = this.ctx.createOscillator();
+                this.osc.type = 'sine';
+                this.osc.frequency.setValueAtTime(48, this.ctx.currentTime); // Deep resonant drone
+                
+                this.lfo = this.ctx.createOscillator();
+                this.lfo.type = 'sine';
+                this.lfo.frequency.setValueAtTime(0.04, this.ctx.currentTime);
+                this.lfoGain = this.ctx.createGain();
+                this.lfoGain.gain.setValueAtTime(4, this.ctx.currentTime);
+                this.lfo.connect(this.lfoGain);
+                this.lfoGain.connect(this.osc.frequency);
+                
+                this.gain = this.ctx.createGain();
+                this.gain.gain.setValueAtTime(0, this.ctx.currentTime);
+                this.osc.connect(this.gain);
+                this.gain.connect(this.ctx.destination);
+                
+                this.osc.start();
+                this.lfo.start();
+            }
+
+            toggle() {
+                if(!this.ctx) this.init();
+                if(this.ctx.state === 'suspended') this.ctx.resume();
+
+                if(this.isPlaying) {
+                    this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 1.5);
+                    this.btn.innerText = "SOUND [OFF]";
+                    this.isPlaying = false;
+                } else {
+                    this.gain.gain.setTargetAtTime(0.12, this.ctx.currentTime, 2.5);
+                    this.btn.innerText = "SOUND [ON]";
+                    this.isPlaying = true;
+                }
+            }
+        }
+
+        // ============================================================================
+        // MAIN APPLICATION
+        // ============================================================================
+        class App {
+            constructor() {
+                this.container = document.getElementById('webgl-container');
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.pixelRatio = Math.min(window.devicePixelRatio, 2);
+                this.isMobile = this.width < 768;
+
+                if (!this.checkWebGL()) {
+                    document.body.classList.add('fallback-active');
+                    return;
+                }
+
+                this.audio = new AudioManager();
+                this.initCursor();
+                this.initThree();
+                this.buildWorld();
+                this.initScrollEngine();
+                this.simulateLoading();
+            }
+
+            checkWebGL() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+                } catch (e) { return false; }
+            }
+
+            initCursor() {
+                this.cursor = {
+                    dot: document.getElementById('cursor-dot'),
+                    ring: document.getElementById('cursor-ring'),
+                    x: this.width / 2, y: this.height / 2,
+                    targetX: this.width / 2, targetY: this.height / 2
+                };
+
+                document.addEventListener('mousemove', (e) => {
+                    this.cursor.targetX = e.clientX;
+                    this.cursor.targetY = e.clientY;
+                });
+
+                document.querySelectorAll('.hoverable').forEach(el => {
+                    el.addEventListener('mouseenter', () => {
+                        this.cursor.ring.style.width = '45px';
+                        this.cursor.ring.style.height = '45px';
+                        this.cursor.ring.style.borderColor = 'rgba(243, 217, 189, 0.7)';
+                    });
+                    el.addEventListener('mouseleave', () => {
+                        this.cursor.ring.style.width = '28px';
+                        this.cursor.ring.style.height = '28px';
+                        this.cursor.ring.style.borderColor = 'rgba(243, 217, 189, 0.3)';
+                    });
+                });
+
+                const updateCursor = () => {
+                    this.cursor.x += (this.cursor.targetX - this.cursor.x) * 0.15;
+                    this.cursor.y += (this.cursor.targetY - this.cursor.y) * 0.15;
+                    this.cursor.dot.style.transform = `translate(${this.cursor.targetX}px, ${this.cursor.targetY}px) translate(-50%, -50%)`;
+                    this.cursor.ring.style.transform = `translate(${this.cursor.x}px, ${this.cursor.y}px) translate(-50%, -50%)`;
+                    requestAnimationFrame(updateCursor);
+                };
+                updateCursor();
+            }
+
+            initThree() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x070606);
+                this.scene.fog = new THREE.FogExp2(0x070606, 0.004);
+
+                const fov = this.isMobile ? 55 : 42;
+                this.camera = new THREE.PerspectiveCamera(fov, this.width / this.height, 0.1, 1000);
+                this.camera.position.set(0, 0, 30);
+                this.camera.lookAt(0, 0, 0);
+
+                this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+                this.renderer.setSize(this.width, this.height);
+                this.renderer.setPixelRatio(this.pixelRatio);
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.renderer.toneMappingExposure = 1.15;
+                this.renderer.shadowMap.enabled = true;
+                this.container.appendChild(this.renderer.domElement);
+
+                const ambient = new THREE.AmbientLight(0x171313, 2.5);
+                this.scene.add(ambient);
+
+                this.dirLight = new THREE.DirectionalLight(0xF3D9BD, 1.2);
+                this.dirLight.position.set(40, 90, -40);
+                this.dirLight.castShadow = true;
+                this.scene.add(this.dirLight);
+
+                window.addEventListener('resize', this.onResize.bind(this));
+            }
+
+            createProceduralSandstone() {
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0xB87862,
+                    roughness: 0.85,
+                    metalness: 0.05
+                });
+                mat.onBeforeCompile = (shader) => {
+                    shader.vertexShader = GLSL.simplexNoise3D + '\n' + shader.vertexShader;
+                    shader.vertexShader = shader.vertexShader.replace(
+                        '#include <begin_vertex>',
+                        `
+                        vec3 transformed = vec3(position);
+                        float n = snoise(transformed * 0.04) * 1.5;
+                        transformed += normal * n;
+                        `
+                    );
+                };
+                return mat;
+            }
+
+            buildWorld() {
+                this.worldGroup = new THREE.Group();
+                this.scene.add(this.worldGroup);
+
+                // Central Sun Core
+                const sunGeo = new THREE.SphereGeometry(7, 64, 64);
+                const sunMat = new THREE.ShaderMaterial({
+                    vertexShader: GLSL.sunVertex,
+                    fragmentShader: GLSL.sunFragment,
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uColorA: { value: new THREE.Color(0xF3D9BD) },
+                        uColorB: { value: new THREE.Color(0xB87862) }
+                    }
+                });
+                this.sun = new THREE.Mesh(sunGeo, sunMat);
+                this.sun.position.set(0, 25, -90);
+                this.worldGroup.add(this.sun);
+
+                const sunLight = new THREE.PointLight(0xD6A28C, 4, 180);
+                this.sun.add(sunLight);
+
+                // Reflecting Pool
+                const waterGeo = new THREE.PlaneGeometry(180, 180, 48, 48);
+                this.waterMat = new THREE.ShaderMaterial({
+                    vertexShader: GLSL.waterVertex,
+                    fragmentShader: GLSL.waterFragment,
+                    uniforms: {
+                        uTime: { value: 0 },
+                        uSunPos: { value: this.sun.position },
+                        uWaterColor: { value: new THREE.Color(0x070606) },
+                        uHighlightColor: { value: new THREE.Color(0xD6A28C) }
+                    },
+                    transparent: true,
+                    side: THREE.DoubleSide
+                });
+                this.water = new THREE.Mesh(waterGeo, this.waterMat);
+                this.water.rotation.x = -Math.PI / 2;
+                this.water.position.y = -6;
+                this.worldGroup.add(this.water);
+
+                // Monumental Architecture Walls
+                const sandMat = this.createProceduralSandstone();
+                for(let i=0; i<6; i++) {
+                    const w = 12 + Math.random() * 15;
+                    const h = 45 + Math.random() * 60;
+                    const d = 15 + Math.random() * 25;
+                    const geo = new THREE.BoxGeometry(w, h, d, 12, 12, 12);
+                    const mesh = new THREE.Mesh(geo, sandMat);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    const side = i % 2 === 0 ? 1 : -1;
+                    mesh.position.set((35 + Math.random() * 20) * side, h/2 - 12, -15 - (i * 25));
+                    mesh.rotation.y = (Math.random() - 0.5) * 0.15;
+                    this.worldGroup.add(mesh);
+                }
+
+                // Atmospheric Memory Dust Particles
+                const partGeo = new THREE.BufferGeometry();
+                const count = this.isMobile ? 1200 : 3500;
+                const pos = new Float32Array(count * 3);
+                for(let i=0; i<count*3; i+=3) {
+                    pos[i] = (Math.random() - 0.5) * 160;
+                    pos[i+1] = Math.random() * 80 - 10;
+                    pos[i+2] = (Math.random() - 0.5) * 180 - 30;
+                }
+                partGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                const partMat = new THREE.PointsMaterial({
+                    size: 0.18,
+                    color: 0xF3D9BD,
+                    transparent: true,
+                    opacity: 0.35,
+                    blending: THREE.AdditiveBlending
+                });
+                this.particles = new THREE.Points(partGeo, partMat);
+                this.worldGroup.add(this.particles);
+            }
+
+            initScrollEngine() {
+                gsap.registerPlugin(ScrollTrigger);
+
+                const tl = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: "#scroll-proxy",
+                        start: "top top",
+                        end: "bottom bottom",
+                        scrub: 1.5
+                    }
+                });
+
+                // --- STAGE 01: NANA'S MEMORY ARCHIVE (0 to 0.25) ---
+                // Camera rests quietly, observing Nana's photograph
+                tl.to("#slide-nana", { opacity: 1, y: 0, duration: 1.5, ease: "power2.out" }, 0.1);
+                
+                // Fade out Nana's slide, bring in Shaurya's portrait
+                tl.to("#slide-nana", { opacity: 0, y: -20, duration: 1.2, ease: "power2.in" }, 2.2);
+                tl.fromTo("#slide-shaurya", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1.5, ease: "power2.out" }, 2.6);
+
+                // --- STAGE 02: TRANSITION TO SHAURYA ATELIER (0.25 to 0.5) ---
+                tl.to("#slide-shaurya", { opacity: 0, y: -30, duration: 1.2, ease: "power2.in" }, 4.5);
+                tl.to("#main-header", { opacity: 1, duration: 1 }, 5.0);
+                
+                // Camera pulls back through memory dust into the vast architectural world
+                tl.to(this.camera.position, {
+                    z: 60,
+                    y: 12,
+                    duration: 3,
+                    ease: "power2.inOut"
+                }, 4.5);
+
+                tl.to(this.scene.fog, {
+                    density: 0.006,
+                    duration: 3
+                }, 4.5);
+
+                // Reveal Atelier Typography
+                tl.to("#text-atelier", { opacity: 1, duration: 1 }, 5.5);
+                tl.to("#text-atelier", { opacity: 0, duration: 1 }, 7.0);
+
+                // --- STAGE 03: SANCTUARY & HORIZON (0.5 to 0.8) ---
+                tl.to(this.camera.position, {
+                    z: -40,
+                    y: 20,
+                    duration: 3.5,
+                    ease: "sine.inOut"
+                }, 7.5);
+
+                tl.to("#text-projects", { opacity: 1, duration: 1 }, 8.5);
+                tl.to("#text-projects", { opacity: 0, duration: 1 }, 10.5);
+
+                // --- STAGE 04: AETERNA CONVERGENCE (0.8 to 1.0) ---
+                tl.to(this.worldGroup.position, {
+                    y: -80,
+                    duration: 3,
+                    ease: "power3.in"
+                }, 11);
+
+                tl.to(this.scene.fog, {
+                    density: 0.15,
+                    duration: 2
+                }, 11.5);
+
+                tl.to(this.camera.position, {
+                    z: -70,
+                    y: 15,
+                    duration: 2,
+                    ease: "power2.out"
+                }, 11.5);
+
+                tl.set("#text-signature", { display: "block" }, 12.5);
+                tl.to("#text-signature", { opacity: 1, duration: 1.5, ease: "power2.out" }, 12.5);
+            }
+
+            simulateLoading() {
+                let progress = 0;
+                const bar = document.getElementById('loader-bar');
+                const status = document.getElementById('loader-status');
+                const loader = document.getElementById('loader');
+                
+                const stages = [
+                    "RETRIEVING PERSONAL ARCHIVE",
+                    "PRESERVING MEMORY LIGHT",
+                    "ALLOCATING ARCHITECTURAL SPACE",
+                    "COMPILING GLSL SHADERS",
+                    "ATELIER READY"
+                ];
+
+                const interval = setInterval(() => {
+                    progress += Math.random() * 16;
+                    if(progress > 100) progress = 100;
+                    bar.style.width = progress + "%";
+                    
+                    const idx = Math.min(Math.floor(progress / 20), 4);
+                    status.innerText = stages[idx];
+
+                    if(progress === 100) {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            loader.style.opacity = "0";
+                            setTimeout(() => {
+                                loader.style.display = "none";
+                                this.clock = new THREE.Clock();
+                                this.render();
+                            }, 1800);
+                        }, 400);
+                    }
+                }, 180);
+            }
+
+            onResize() {
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                this.isMobile = this.width < 768;
+                this.camera.aspect = this.width / this.height;
+                this.camera.fov = this.isMobile ? 55 : 42;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(this.width, this.height);
+            }
+
+            render() {
+                requestAnimationFrame(this.render.bind(this));
+                const time = this.clock.getElapsedTime();
+
+                if(this.sun && this.sun.material.uniforms) {
+                    this.sun.material.uniforms.uTime.value = time;
+                }
+                if(this.waterMat && this.waterMat.uniforms) {
+                    this.waterMat.uniforms.uTime.value = time;
+                }
+                if(this.particles) {
+                    this.particles.rotation.y = time * 0.015;
+                }
+
+                // Subtle cinematic camera breathing
+                const breathX = Math.sin(time * 0.4) * 0.0015;
+                const breathY = Math.cos(time * 0.25) * 0.0015;
+                this.camera.rotateX(breathX);
+                this.camera.rotateY(breathY);
+
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            window.shauryaApp = new App();
+        });
+    </script>
+</body>
+</html>
